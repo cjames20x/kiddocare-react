@@ -83,8 +83,6 @@ export function AuthProvider({ children }) {
       return {
         mfaRequired: true,
         mfaPendingToken: result.mfa_pending_token,
-        emailHint: result.email_hint,
-        devCode: result.dev_code,
         role: result.role,
       }
     }
