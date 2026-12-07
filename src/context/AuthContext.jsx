@@ -34,18 +34,26 @@ export function AuthProvider({ children }) {
   // not just trusting what's in localStorage).
   useEffect(() => {
     let cancelled = false
+    // Capture the token this run is validating. If the user logs in (or out)
+    // while this request is in flight, the live token changes — we must NOT
+    // let a late failure from the OLD token clear the brand-new session.
+    const tokenBeingChecked = accessToken
     async function rehydrate() {
-      if (!accessToken) {
+      if (!tokenBeingChecked) {
         setLoading(false)
         return
       }
       try {
-        const profile = await fetchMe(accessToken)
+        const profile = await fetchMe(tokenBeingChecked)
         const extras = JSON.parse(localStorage.getItem('kiddocare-signup-extras') || 'null')
         if (!cancelled) setUser(shapeProfile(profile, extras))
       } catch (err) {
-        // Token expired/invalid — clear it so the app treats this as logged out.
-        if (!cancelled) clearSession()
+        // Token expired/invalid — clear it so the app treats this as logged
+        // out, but only if it's still the token the app is using. If a fresh
+        // login already replaced it, leave that new session alone.
+        if (!cancelled && localStorage.getItem('kiddocare-access-token') === tokenBeingChecked) {
+          clearSession()
+        }
       } finally {
         if (!cancelled) setLoading(false)
       }

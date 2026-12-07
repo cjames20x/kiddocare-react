@@ -33,7 +33,15 @@ export default function AdminLogin() {
     setError('')
     setSubmitting(true)
     try {
-      const result = await login(email, password)
+      // Read the live field values at submit time so browser autofill
+      // (which can skip React's onChange on the first click) doesn't make
+      // the first attempt post empty credentials and get a false "invalid".
+      const form = e.currentTarget
+      const emailVal = (form.elements.email?.value ?? email).trim()
+      const passwordVal = form.elements.password?.value ?? password
+      setEmail(emailVal)
+      setPassword(passwordVal)
+      const result = await login(emailVal, passwordVal)
       if (result.mfaRequired) {
         setMfaPendingToken(result.mfaPendingToken)
       } else if (enforceStaffRole(result.user)) {
@@ -79,7 +87,7 @@ export default function AdminLogin() {
                 <div className="form-group">
                   <label>Email:</label>
                   <input
-                    type="email" placeholder="admin@gmail.com" required
+                    type="email" name="email" placeholder="admin@gmail.com" required
                     value={email} onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
@@ -87,7 +95,7 @@ export default function AdminLogin() {
                   <label>Password:</label>
                   <div className="pw-input-wrap">
                     <input
-                      type={showPw ? 'text' : 'password'} placeholder="Enter your password" required
+                      type={showPw ? 'text' : 'password'} name="password" placeholder="Enter your password" required
                       value={password} onChange={(e) => setPassword(e.target.value)}
                     />
                     <button

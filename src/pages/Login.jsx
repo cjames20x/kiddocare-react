@@ -33,7 +33,17 @@ export default function Login() {
     setError('')
     setSubmitting(true)
     try {
-      const result = await login(email, password)
+      // Read the live field values at submit time. Browser autofill can
+      // populate the inputs without firing React's onChange, leaving the
+      // `email`/`password` state empty on the first click — which the
+      // backend rightly rejected as "invalid". Reading the DOM here (with
+      // state as a fallback) makes the first submit use the real values.
+      const form = e.currentTarget
+      const emailVal = (form.elements.email?.value ?? email).trim()
+      const passwordVal = form.elements.password?.value ?? password
+      setEmail(emailVal)
+      setPassword(passwordVal)
+      const result = await login(emailVal, passwordVal)
       if (result.role && STAFF_ROLES.includes(result.role)) {
         logout()
         setError('Admin and staff credentials cannot be used to sign in as a user. Please use the Admin Login.')
@@ -86,7 +96,7 @@ export default function Login() {
                 <div className="form-group">
                   <label>Email:</label>
                   <input
-                    type="email" placeholder="juan@gmail.com" required
+                    type="email" name="email" placeholder="juan@gmail.com" required
                     value={email} onChange={(e) => setEmail(e.target.value)}
                   />
                 </div>
@@ -94,7 +104,7 @@ export default function Login() {
                   <label>Password:</label>
                   <div className="pw-input-wrap">
                     <input
-                      type={showPw ? 'text' : 'password'} placeholder="Enter your password" required
+                      type={showPw ? 'text' : 'password'} name="password" placeholder="Enter your password" required
                       value={password} onChange={(e) => setPassword(e.target.value)}
                     />
                     <button

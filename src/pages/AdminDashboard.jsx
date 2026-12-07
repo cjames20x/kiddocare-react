@@ -2153,12 +2153,17 @@ function SectionPayments() {
   const { accessToken } = useAuth();
   const token = accessToken || localStorage.getItem('kiddocare-token') || DEMO_ADMIN_TOKEN;
   const [rows, setRows]     = useState(INIT_PAYMENTS);
+  const [patients, setPatients] = useState([]);
   const [search, setSearch] = useState('');
 
   useEffect(() => {
     async function loadPay() {
       try {
-        const pays = await listPayments(token).catch(() => []);
+        const [pays, pats] = await Promise.all([
+          listPayments(token).catch(() => []),
+          listMyPatients(token).catch(() => []),
+        ]);
+        if (Array.isArray(pats)) setPatients(pats);
         if (Array.isArray(pays) && pays.length > 0) {
           setRows(pays.map((p, i) => ({
             id: `PAY-${String(p.id || i + 1).padStart(3, '0')}`,
@@ -2206,7 +2211,21 @@ function SectionPayments() {
       </div>
       {showAdd && <Overlay onClose={()=>setShowAdd(false)}><ModalHdr title="Add Payment" onClose={()=>setShowAdd(false)}/>
         <div className="adm-modal-body"><form onSubmit={doAdd}>
-          <Field label="Patient Name:"><Inp value={addF.patient} placeholder="Patient" onChange={e=>setAddF({...addF,patient:e.target.value})}/></Field>
+          <Field label="Patient Name:">
+            <select
+              className="adm-inp"
+              value={addF.patient}
+              onChange={e=>setAddF({...addF,patient:e.target.value})}
+              required
+            >
+              <option value="">-- Choose child/patient --</option>
+              {patients.map(p => (
+                <option key={p.id} value={p.patient_name}>
+                  {p.patient_name} (ID: {p.id})
+                </option>
+              ))}
+            </select>
+          </Field>
           <Field label="Amount:"><Inp value={addF.amount} placeholder="₱0.00" onChange={e=>setAddF({...addF,amount:e.target.value})}/></Field>
           <Field label="Date:"><Inp type="date" value={addF.date} onChange={e=>setAddF({...addF,date:e.target.value})}/></Field>
           <Field label="Service:">
