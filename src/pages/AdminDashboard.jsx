@@ -949,9 +949,11 @@ function SectionAppointments() {
     loadMeta();
   }, [token]);
 
-  // Main listAppointments query caller
-  async function loadAppointmentsList() {
-    setLoading(true);
+  // Main listAppointments query caller.
+  // `silent` background refreshes (the 5s poll) skip the loading spinner so
+  // the list updates in place instead of visibly reloading every few seconds.
+  async function loadAppointmentsList({ silent = false } = {}) {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const queryParams = {};
@@ -973,16 +975,18 @@ function SectionAppointments() {
     } catch (err) {
       setError(err.message || 'Could not load appointments.');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
   // Trigger load when filters change
   useEffect(() => {
     loadAppointmentsList();
-    // 5-second live polling so user bookings and admin status updates stay in continuous sync
+    // 5-second live polling so user bookings and admin status updates stay in
+    // continuous sync — done silently so the table doesn't flash its loading
+    // spinner (and appear to "reload") on every poll.
     const interval = setInterval(() => {
-      loadAppointmentsList();
+      loadAppointmentsList({ silent: true });
     }, 5000);
     return () => clearInterval(interval);
   }, [filterDoctor, filterPatient, filterStatus, dateMode, filterDate, filterStartDate, filterEndDate, token]);
@@ -2423,7 +2427,7 @@ function SectionReports() {
       <div className="kcc-cards" style={{ marginBottom: 0 }}>
         <StatCard num={totalPatients} label="Total Patients" icon="child" />
         <StatCard num={totalAppts} label="Appointments" icon="calendar" />
-        <StatCard num={confirmedAppts} label="Confirmed Appts" icon="calendar" />
+        <StatCard num={confirmedAppts} label="Confirmed Appointments" icon="calendar" />
         <StatCard num={paidPayments} label="Paid Payments" icon="payment" />
         <StatCard num={pendingPayments} label="Pending Payments" icon="payment" />
         <StatCard num={completedVacc} label="Vaccinations Done" icon="vaccine" />

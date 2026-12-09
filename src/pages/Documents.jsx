@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { FileText, FileSpreadsheet, Eye, Download, Calendar, HardDrive, Menu, X } from 'lucide-react'
 import DashboardSidebar from '../components/DashboardSidebar.jsx'
 
@@ -103,9 +103,31 @@ function DocumentPreviewModal({ doc, onClose, onDownload }) {
   )
 }
 
+// Turns a "Mon YYYY" label (e.g. "Dec 2025", "June 2025") into a sortable
+// timestamp. Falls back to 0 for anything unparseable so sorting stays stable.
+function docTime(dateLabel) {
+  const t = new Date(dateLabel).getTime()
+  return Number.isNaN(t) ? 0 : t
+}
+
 export default function Documents() {
   const [downloaded, setDownloaded] = useState(false)
   const [viewingDoc, setViewingDoc] = useState(null)
+  const [sortBy, setSortBy] = useState('newest')
+
+  // Sort a copy so the original DOCS order is never mutated.
+  const sortedDocs = useMemo(() => {
+    const docs = [...DOCS]
+    switch (sortBy) {
+      case 'oldest':
+        return docs.sort((a, b) => docTime(a.date) - docTime(b.date))
+      case 'name':
+        return docs.sort((a, b) => a.title.localeCompare(b.title))
+      case 'newest':
+      default:
+        return docs.sort((a, b) => docTime(b.date) - docTime(a.date))
+    }
+  }, [sortBy])
 
   function handleDownload() {
     // TODO: replace with a real file download
@@ -115,6 +137,9 @@ export default function Documents() {
   return (
     <div className="dash-layout">
       <style>{`
+        .docs-sort { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #64748b; }
+        .docs-sort-select { font: inherit; font-size: 13px; color: #334155; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px 8px; cursor: pointer; }
+        .docs-sort-select:focus { outline: none; border-color: var(--blue, #1c5d99); }
         .doc-meta-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
         .doc-view-icon, .doc-download-icon { cursor: pointer; color: #64748b; }
         .doc-view-icon:hover, .doc-download-icon:hover { color: var(--blue, #1c5d99); }
@@ -151,7 +176,19 @@ export default function Documents() {
               <div className="docs-toolbar-sub">{DOCS.length} documents available</div>
             </div>
             <div className="docs-toolbar-right">
-              <span className="docs-sort">Sort by: Newest ▾</span>
+              <label className="docs-sort">
+                Sort by:
+                <select
+                  className="docs-sort-select"
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  aria-label="Sort documents"
+                >
+                  <option value="newest">Newest</option>
+                  <option value="oldest">Oldest</option>
+                  <option value="name">Name (A–Z)</option>
+                </select>
+              </label>
               <Menu size={18} />
             </div>
           </div>
@@ -168,7 +205,7 @@ export default function Documents() {
           </div>
 
           <div className="docs-grid">
-            {DOCS.map((doc) => {
+            {sortedDocs.map((doc) => {
               const Icon = TYPE_ICON[doc.type]
               return (
                 <div className={`doc-card doc-card--${doc.type.toLowerCase()}`} key={doc.title}>
