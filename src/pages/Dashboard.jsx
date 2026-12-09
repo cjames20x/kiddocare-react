@@ -693,12 +693,17 @@ export default function Dashboard() {
     return next.date
   }
 
-  // Filter children by search query
-  const filteredChildren = children.filter((c) =>
-    c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.guardian.toLowerCase().includes(searchQuery.toLowerCase())
-  )
+  // Filter children by search query. Fields are coerced to strings first:
+  // a child's `id` comes from the backend as a number, and name/guardian can
+  // be missing, so calling .toLowerCase() on them directly used to throw and
+  // break the search. An empty query returns everyone.
+  const filteredChildren = children.filter((c) => {
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return true
+    return [c.name, c.id, c.guardian].some((field) =>
+      String(field ?? '').toLowerCase().includes(q)
+    )
+  })
 
   return (
     <div className="dash-layout">
