@@ -111,6 +111,14 @@ body:has(.step-bar) .auth-card { max-width: 460px; }
   color: var(--blue);
 }
 
+/* Hide the browser's built-in password reveal / clear controls so only our
+   custom eye toggle (.toggle-pw) is shown. Edge/IE render ::-ms-reveal and
+   ::-ms-clear, which otherwise appear as a second, duplicate eye icon. */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
 .gender-group { text-align: center; margin-bottom: 18px; }
 .gender-group > label { display: block; font-size: 13px; font-weight: 700; color: var(--slate-63); margin-bottom: 10px; }
 .gender-options { display: flex; justify-content: center; gap: 28px; }

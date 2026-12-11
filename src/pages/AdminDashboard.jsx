@@ -950,10 +950,8 @@ function SectionAppointments() {
   }, [token]);
 
   // Main listAppointments query caller.
-  // `silent` background refreshes (the 5s poll) skip the loading spinner so
-  // the list updates in place instead of visibly reloading every few seconds.
-  async function loadAppointmentsList({ silent = false } = {}) {
-    if (!silent) setLoading(true);
+  async function loadAppointmentsList() {
+    setLoading(true);
     setError('');
     try {
       const queryParams = {};
@@ -975,20 +973,17 @@ function SectionAppointments() {
     } catch (err) {
       setError(err.message || 'Could not load appointments.');
     } finally {
-      if (!silent) setLoading(false);
+      setLoading(false);
     }
   }
 
-  // Trigger load when filters change
+  // Load once on mount and whenever a filter changes. We intentionally do NOT
+  // poll on an interval: the list was continuously reloading for admins, which
+  // was disruptive. Admin actions (book / reschedule / cancel / status change)
+  // already update the rows directly, and the Refresh button pulls in any new
+  // user-side bookings on demand.
   useEffect(() => {
     loadAppointmentsList();
-    // 5-second live polling so user bookings and admin status updates stay in
-    // continuous sync — done silently so the table doesn't flash its loading
-    // spinner (and appear to "reload") on every poll.
-    const interval = setInterval(() => {
-      loadAppointmentsList({ silent: true });
-    }, 5000);
-    return () => clearInterval(interval);
   }, [filterDoctor, filterPatient, filterStatus, dateMode, filterDate, filterStartDate, filterEndDate, token]);
 
   // Availability Check for Booking Form
